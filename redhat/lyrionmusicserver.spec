@@ -107,10 +107,13 @@ Requires(post):  /usr/bin/rm
 Requires(post):  /usr/sbin/usermod
 Requires(post):  /usr/bin/systemctl
 
-# The following is needed to ensure that we get the right version of Perl.
-# Check both for minumu and maximum versions.
-# The perl(:VERSION) is for Red Hat flavours, and the perl >= is for SUSE flavours.
-Requires: ((perl >= 5.22 or perl(:VERSION) >= 5.22) with ( perl < 5.45 or perl(:VERSION) < 5.45))
+%if %{with bundled}
+# Ensure a version of Perl for which we're bundling precompiled .so
+# files.  Check both for minimum and maximum versions.  The
+# "perl(:VERSION) >=" is for Red Hat flavours, and the "perl >=" is for
+# SUSE flavours.
+Requires: ((perl >= 5.22 or perl(:VERSION) >= 5.22) with (perl < 5.45 or perl(:VERSION) < 5.45))
+%endif
 
 # Required for Unicode support on the fluorescent screens on old
 # hardware players:
