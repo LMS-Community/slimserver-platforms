@@ -784,7 +784,10 @@ sub buildMacOS {
 			'--name', 'Lyrion Music Server',
 			'--interface-type', 'Status Menu',
 			'--author', 'Lyrion Community, Michael Herger',
-			'--bundle-identifier', 'org.lyrion.lyrionmusicserver.menubar',
+			# must match the launcher: both apps share the same Platypus executable (same Mach-O UUID), and
+			# macOS Local Network privacy maps that UUID back to a bundle ID. Two different IDs make the lookup
+			# ambiguous (bundle_id: null), and the server's connections to the local network get blocked.
+			'--bundle-identifier', 'org.lyrion.lyrionmusicserver',
 			'--app-version', $version,
 			'--app-icon', "$buildDir/platforms/osx/MenuBarItem/icon.icns",
 			'--status-item-kind', 'Icon',
