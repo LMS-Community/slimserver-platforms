@@ -109,7 +109,7 @@ Requires(post):  /usr/bin/systemctl
 # The following is needed to ensure that we get the right version of Perl.
 # Check both for minumu and maximum versions.
 # The perl(:VERSION) is for Red Hat flavours, and the perl >= is for SUSE flavours.
-Requires: ((perl >= 5.22 or perl(:VERSION) >= 5.22) with ( perl < 5.43 or perl(:VERSION) < 5.43))
+Requires: ((perl >= 5.22 or perl(:VERSION) >= 5.22) with ( perl < 5.45 or perl(:VERSION) < 5.45))
 
 # The following Requires are a list of the Perl modules we know that we need.
 # They are are required by Lyrion Music Server, but not shipped in the RPM 
