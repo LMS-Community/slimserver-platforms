@@ -44,7 +44,7 @@ my $dirsToExcludeForMacOS = "5.10 5.12 5.14 5.16 5.20 5.22 5.24 5.26 5.28 5.30 5
 my $dirsToExcludeForWin64 = "5.10 5.12 5.14 5.16 5.18 5.20 5.22 5.24 5.26 5.28 5.30 5.34 5.36 5.38 5.40 5.42 5.44 i386-freebsd-64int i386-linux x86_64-linux x86_64-linux-gnu-thread-multi i86pc-solaris-thread-multi-64int darwin darwin-x86_64 sparc-linux arm-linux armhf-linux powerpc-linux aarch64-linux OS/Debian.pm OS/Linux.pm OS/OSX.pm OS/pCP.pm OS/RedHat.pm OS/Suse.pm OS/SlimService.pm OS/Synology.pm OS/SqueezeOS.pm OS/Unix.pm icudt46b.dat icudt46l.dat icudt58b.dat icudt58l.dat";
 
 # starting with v9.2 we're going to really have no CPAN folder in noCPAN
-$dirsToExcludeForLinuxNoCpanTarball .= " CPAN lib";
+$dirsToExcludeForLinuxNoCpanTarball .= " CPAN";
 
 # Here are the Perl versions in some RPM-based distributions supported
 # by their vendors, at the time of writing:
@@ -449,6 +449,8 @@ sub showUsage {
 	print "\n";
 	print "--- Building an RPM package\n";
 	print "    --build rpm <required opts above>\n";
+	print "    --noCPAN (optional) (experimental)\n";
+	print "                                 - Build a package with no CPAN modules included\n";
 	print "\n";
 	print "--- Building a Debian Package\n";
 	print "    --build debian <required opts above>\n";
@@ -630,32 +632,42 @@ sub buildRPM {
 		mkpath("$buildDir/rpm/$path") || die "PROBLEM: I couldn't create $buildDir/rpm/$path...\n";
 	}
 
-	## Now we need to build a tarball ...
-	print "INFO: Building $buildDir/$destName.tgz for the RPM...\n";
+	my $destPath = "$buildDir/$destName". ($noCPAN ? '-noCPAN' : '');
 
-	buildTarball($dirsToExcludeForRPM, "$buildDir/$destName");
+	## Now we need to build a tarball ...
+	print "INFO: Building $destPath.tgz for the RPM...\n";
+
+	buildTarball(
+		$dirsToExcludeForRPM. ($noCPAN ? ' '. $dirsToExcludeForLinuxNoCpanTarball : ''),
+		$destPath,
+	);
 
 	## We already built a tarball, so now lets use it...
 
-	print "INFO: Moving $buildDir/$destName.tgz to $buildDir/rpm/SOURCES/...\n";
-	system("mv $buildDir/$destName.tgz $buildDir/rpm/SOURCES/");
+	print "INFO: Moving $destPath.tgz to $buildDir/rpm/SOURCES/...\n";
+	system("mv $destPath.tgz $buildDir/rpm/SOURCES/");
 	## Copy the various SPEC< Config, etc files into the right dirs...
         copy("$buildDir/platforms/redhat/lyrionmusicserver.config", "$buildDir/rpm/SOURCES");
         copy("$buildDir/platforms/redhat/lyrionmusicserver.logrotate", "$buildDir/rpm/SOURCES");
         copy("$buildDir/platforms/redhat/lyrionmusicserver.service", "$buildDir/rpm/SOURCES");
 		copy("$buildDir/platforms/redhat/lyrionmusicserver.preset", "$buildDir/rpm/SOURCES");
+	copy("$buildDir/platforms/redhat/dependencies.pl", "$buildDir/rpm/SOURCES");
         copy("$buildDir/platforms/redhat/README.systemd", "$buildDir/rpm/SOURCES");
         copy("$buildDir/platforms/redhat/README.rebranding", "$buildDir/rpm/SOURCES");
         copy("$buildDir/platforms/redhat/lyrionmusicserver.spec", "$buildDir/rpm/SPECS");
+
+	chmod(0777 & ~umask(), "$buildDir/rpm/SOURCES/dependencies.pl");
 
 	## Just check, if this is a 'nightly' build, pass on 'trunk' to the rpmbuild command
 	if ($releaseType eq "nightly") {
 		$releaseType = "trunk";
 	}
 
+	my $withoutCPAN = $noCPAN ? '--without=bundled' : '';
+
         # Do it
         my $date = strftime('%Y-%m-%d', localtime());
-        print `rpmbuild -bb --with $releaseType --define="src_basename $defaultDestName" --define="_version $version" --define="_revision $revision" --define='_topdir $buildDir/rpm' $buildDir/rpm/SPECS/lyrionmusicserver.spec`;
+	print `rpmbuild -bb --with $releaseType $withoutCPAN --define="src_basename $defaultDestName" --define="_version $version" --define="_revision $revision" --define='_topdir $buildDir/rpm' $buildDir/rpm/SPECS/lyrionmusicserver.spec`;
 
 	## Just move the file out of the building directory, and put it into the destDir
 	print "INFO: Moving $buildDir/rpm/RPMS/noarch/*.rpm to $destDir\n";
